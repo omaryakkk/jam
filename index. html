@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pengingat Sholat</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b1512;
+            --card-bg: #15241f;
+            --card-bg-active: #1a2f27;
+            --text-main: #ffffff;
+            --text-muted: #8b9d96;
+            --accent-green: #52c47a;
+            --accent-green-dark: #2a4d3e;
+            --font-family: 'Nunito', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+        }
+
+        body {
+            background-color: #6dbd92; /* Background hijau luar */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Dekorasi background luar (seperti di gambar) */
+        .bg-circle-1 { position: absolute; width: 300px; height: 300px; border: 2px solid white; border-radius: 50%; bottom: -100px; right: -100px; opacity: 0.3; }
+        .bg-circle-2 { position: absolute; width: 40px; height: 40px; background: #ffd1d1; border-radius: 50%; top: 15%; right: 15%; }
+        .bg-circle-3 { position: absolute; width: 30px; height: 30px; background: #ff9ecd; border-radius: 50%; top: 25%; left: 15%; }
+
+        /* Kontainer Utama HP */
+        .app-container {
+            width: 360px;
+            height: 740px;
+            background-color: var(--bg-color);
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 8px solid #111;
+            z-index: 10;
+        }
+
+        /* Header Tanggal */
+        .header {
+            padding: 30px 20px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .date-info h2 { color: var(--text-main); font-size: 16px; font-weight: 700; margin-bottom: 2px;}
+        .date-info p { color: var(--text-muted); font-size: 12px; }
+        .nav-arrows { color: var(--text-muted); }
+        .nav-arrows i { margin-left: 15px; cursor: pointer; }
+
+        /* Dashboard Atas (Sekarang & Progres) */
+        .dashboard {
+            display: flex;
+            padding: 0 20px;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        
+        .card-now, .card-progress {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .card-now .badge {
+            background-color: rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            align-self: flex-start;
+            margin-bottom: 8px;
+        }
+        .card-now h3 { color: var(--text-main); font-size: 15px; font-weight: 600; margin-bottom: 5px; }
+        .card-now h3 i { color: #f5b041; font-size: 12px; margin-left: 5px; }
+        .card-now .time { color: var(--text-main); font-size: 28px; font-weight: 800; margin-bottom: 15px; }
+        .card-now .next-prayer { color: var(--text-muted); font-size: 10px; }
+
+        .card-progress {
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Lingkaran Progres */
+        .progress-circle-container {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: conic-gradient(var(--accent-green) 0% 40%, var(--accent-green-dark) 40% 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .progress-circle-inner {
+            width: 60px;
+            height: 60px;
+            background-color: var(--card-bg);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .progress-circle-inner span { color: var(--text-main); font-size: 20px; font-weight: 800; line-height: 1; }
+        .progress-circle-inner small { color: var(--text-muted); font-size: 9px; margin-top: 2px; }
+        .progress-check-badge {
+            position: absolute;
+            top: -2px;
+            right: 10px;
+            background: var(--accent-green);
+            color: var(--bg-color);
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Daftar Sholat */
+        .prayer-list {
+            padding: 0 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        
+        .prayer-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 15px;
+            margin-bottom: 8px;
+            border-radius: 16px;
+            background-color: transparent;
+            transition: 0.3s;
+        }
+        .prayer-item.active { background-color: var(--card-bg-active); }
+        
+        .check-btn {
+            color: var(--text-muted);
+            font-size: 20px;
+            margin-right: 15px;
+            cursor: pointer;
+        }
+        .prayer-item.active .check-btn { color: var(--accent-green); }
+        
+        .prayer-name {
+            color: var(--text-main);
+            font-size: 15px;
+            font-weight: 600;
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .prayer-name i { font-size: 12px; }
+        .icon-subuh { color: #a9cce3; }
+        .icon-dzuhur { color: #f5b041; }
+        .icon-ashar { color: #aeb6bf; }
+        .icon-maghrib { color: #e67e22; }
+        .icon-isya { color: #f1c40f; }
+
+        .time-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .badge-current {
+            background-color: rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            font-size: 10px;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .badge-countdown {
+            background-color: rgba(255,255,255,0.05);
+            color: var(--text-muted);
+            font-size: 10px;
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .prayer-time { color: var(--text-main); font-weight: 600; font-size: 14px; width: 40px; text-align: right; }
+        .bell-btn {
+            color: var(--text-muted);
+            background: rgba(255,255,255,0.05);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        /* Tombol Tandai Dibaca */
+        .mark-read-btn {
+            background-color: rgba(82, 196, 122, 0.2);
+            color: var(--accent-green);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            margin: 15px auto 25px;
+            display: block;
+            cursor: pointer;
+        }
+
+        /* Navigasi Bawah */
+        .bottom-nav {
+            background-color: var(--card-bg);
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 25px 20px;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 10px;
+            gap: 5px;
+            cursor: pointer;
+        }
+        .nav-item.active { color: var(--text-main); }
+        .nav-item i { font-size: 18px; }
+
+        /* Menyembunyikan scrollbar untuk kerapian */
+        .prayer-list::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-circle-1"></div>
+    <div class="bg-circle-2"></div>
+    <div class="bg-circle-3"></div>
+
+    <div class="app-container">
+        
+        <div class="header">
+            <div class="date-info">
+                <h2>Hari ini, 11 September</h2>
+                <p>18 Rabiulawal 1447 H</p>
+            </div>
+            <div class="nav-arrows">
+                <i class="fas fa-chevron-left"></i>
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+
+        <div class="dashboard">
+            <div class="card-now">
+                <span class="badge">Sekarang</span>
+                <h3>Dzuhur <i class="fas fa-sun"></i></h3>
+                <div class="time">11.52</div>
+                <div class="next-prayer">Ashar dalam 2h 17m</div>
+            </div>
+            
+            <div class="card-progress">
+                <div class="progress-circle-container" id="progress-bar">
+                    <div class="progress-check-badge"><i class="fas fa-check"></i></div>
+                    <div class="progress-circle-inner">
+                        <span id="progress-text">2/5</span>
+                        <small>telah Salat</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="prayer-list">
+            
+            <div class="prayer-item active" onclick="togglePrayer(this)">
+                <i class="fas fa-check-circle check-btn"></i>
+                <div class="prayer-name">Subuh <i class="fas fa-sparkles icon-subuh"></i></div>
+                <div class="time-info">
+                    <span class="prayer-time">04.33</span>
+                    <div class="bell-btn"><i class="fas fa-bell-slash"></i></div>
+                </div>
+            </div>
+
+            <div class="prayer-item active" onclick="togglePrayer(this)">
+                <i class="fas fa-check-circle check-btn"></i>
+                <div class="prayer-name">Dzuhur <i class="fas fa-sun icon-dzuhur"></i></div>
+                <div class="time-info">
+                    <span class="badge-current">Sekarang</span>
+                    <span class="prayer-time">11.52</span>
+                    <div class="bell-btn"><i class="fas fa-bell-slash"></i></div>
+                </div>
+            </div>
+
+            <div class="prayer-item" onclick="togglePrayer(this)">
+                <i class="far fa-circle check-btn"></i>
+                <div class="prayer-name">Ashar <i class="fas fa-cloud-sun icon-ashar"></i></div>
+                <div class="time-info">
+                    <span class="badge-countdown">dalam 2h 17m</span>
+                    <span class="prayer-time">15.07</span>
+                    <div class="bell-btn"><i class="fas fa-bell-slash"></i></div>
+                </div>
+            </div>
+
+            <div class="prayer-item" onclick="togglePrayer(this)">
+                <i class="far fa-circle check-btn"></i>
+                <div class="prayer-name">Maghrib <i class="fas fa-sunset icon-maghrib" style="color:#e67e22;"></i></div>
+                <div class="time-info">
+                    <span class="prayer-time">17.53</span>
+                    <div class="bell-btn"><i class="fas fa-bell-slash"></i></div>
+                </div>
+            </div>
+
+            <div class="prayer-item" onclick="togglePrayer(this)">
+                <i class="far fa-circle check-btn"></i>
+                <div class="prayer-name">Isya <i class="fas fa-moon icon-isya"></i></div>
+                <div class="time-info">
+                    <span class="prayer-time">19.02</span>
+                    <div class="bell-btn"><i class="fas fa-bell-slash"></i></div>
+                </div>
+            </div>
+
+            <button class="mark-read-btn">Tandai semua sebagai sudah dibaca</button>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item">
+                <i class="fas fa-cog"></i>
+                <span>Hari ini</span>
+            </div>
+            <div class="nav-item active">
+                <i class="fas fa-person-praying"></i>
+                <span>Sholat</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-book-open"></i>
+                <span>Al-Quran</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-play"></i>
+                <span>Video</span>
+            </div>
+            <div class="nav-item">
+                <i class="fas fa-users"></i>
+                <span>Umat</span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Script sederhana untuk menghitung progress sholat yang dicentang
+        function togglePrayer(element) {
+            const icon = element.querySelector('.check-btn');
+            
+            // Toggle status active
+            if (element.classList.contains('active')) {
+                element.classList.remove('active');
+                icon.classList.remove('fas', 'fa-check-circle');
+                icon.classList.add('far', 'fa-circle');
+            } else {
+                element.classList.add('active');
+                icon.classList.remove('far', 'fa-circle');
+                icon.classList.add('fas', 'fa-check-circle');
+            }
+
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const activeItems = document.querySelectorAll('.prayer-item.active').length;
+            const totalItems = 5;
+            
+            // Update teks
+            document.getElementById('progress-text').innerText = activeItems + '/' + totalItems;
+            
+            // Update lingkaran grafik (conic-gradient)
+            const percentage = (activeItems / totalItems) * 100;
+            const progressBar = document.getElementById('progress-bar');
+            
+            // Mengubah styling gradient sesuai persentase
+            progressBar.style.background = `conic-gradient(var(--accent-green) 0% ${percentage}%, var(--accent-green-dark) ${percentage}% 100%)`;
+        }
+    </script>
+</body>
+</html>
